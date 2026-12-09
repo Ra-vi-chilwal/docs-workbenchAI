@@ -1,8 +1,11 @@
 import 'dotenv/config';
-import { app } from './app';
+import { createApp } from './app';
+import { config } from './config';
+import { openDb } from './db';
 
-const PORT = Number(process.env.PORT) || 3001;
+const db = openDb(config.dbFile);
+const app = createApp({ db, maxFileMb: config.maxFileMb });
 
-app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
+app.listen(config.port, () => {
+  console.log(`Server listening on http://localhost:${config.port} (max ${config.maxFileMb} MB per file)`);
 });
