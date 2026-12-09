@@ -41,9 +41,23 @@ export default function App() {
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let cancelled = false;
     listDocuments()
-      .then((docs) => setItems((cur) => [...cur, ...docs.map(fromSummary)]))
-      .catch((err) => setListError(errorMessage(err)));
+      .then((docs) => {
+        if (cancelled) return;
+        // Skip documents already in the list (e.g. uploaded before this request returned).
+        setItems((cur) => {
+          const known = new Set(cur.map((i) => i.docId).filter(Boolean));
+          return [...cur, ...docs.filter((d) => !known.has(d.id)).map(fromSummary)];
+        });
+      })
+      .catch((err) => {
+        if (!cancelled) setListError(errorMessage(err));
+      });
+    // StrictMode runs effects twice in development; ignore the first, discarded run.
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const uploading = items.some((i) => i.status === 'uploading');
