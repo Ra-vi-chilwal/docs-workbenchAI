@@ -1,8 +1,7 @@
 import type {
-  AnalyseRequest,
-  AnalyseResponse,
-  AnalysisResult,
+  AnalysisResponse,
   ApiError,
+  CreateAnalysisRequest,
   DocumentSummary,
   ListDocumentsResponse,
   UploadDocumentsResponse,
@@ -51,14 +50,13 @@ export async function uploadDocuments(files: File[]): Promise<DocumentSummary[]>
   return (await request<UploadDocumentsResponse>('/api/documents', { method: 'POST', body: form })).documents;
 }
 
-export async function analyse(payload: AnalyseRequest): Promise<AnalysisResult> {
+export async function analyse(payload: CreateAnalysisRequest): Promise<AnalysisResponse> {
   try {
-    const res = await request<AnalyseResponse>('/api/analyses', {
+    return await request<AnalysisResponse>('/api/analyses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    return res.analysis;
   } catch (err) {
     if (err instanceof RequestError && err.code === 'NOT_FOUND') {
       throw new RequestError('The analysis endpoint is not available on the server yet.', err.code, err.status);

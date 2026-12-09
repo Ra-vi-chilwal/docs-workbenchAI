@@ -35,3 +35,6 @@ export function chunk<T>(items: T[], size: number): T[][] {
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }
+
+// Mirrors ANALYSIS_LIMITS in shared/types.ts. Not imported at runtime because that module pulls in zod.
+export const ANALYSIS = { maxDocuments: 10, minInstructionChars: 5, maxInstructionChars: 2000 } as const;
