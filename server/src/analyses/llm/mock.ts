@@ -53,7 +53,7 @@ export function parseInr(raw: string): number | null {
 }
 
 const HONORIFICS = /\b(?:mr|mrs|ms|miss|dr|shri|smt|sri|kumari|km)\b\.?/gi;
-const AMOUNT_KEY = /amount|rent|salary|pay\b|premium|deposit|price|fees?\b|total|balance|emi\b/i;
+const AMOUNT_KEY = /amount|rent|salary|pay\b|premium|deposit|price|fees?\b|total|balance|emi\b|revenue|turnover/i;
 
 export function normaliseValue(key: string, value: string): string {
   const lower = value.toLowerCase();
@@ -86,6 +86,8 @@ function keyForLabel(label: string, value: string): string | null {
   if (/^(date of issue|issue date|issued on|doi)$/.test(l)) return 'Issue Date';
   if (/^(valid (till|until|upto|up to|thru)|expiry( date)?|date of expiry|validity)$/.test(l)) return 'Expiry Date';
   if (/^((driving )?licen[cs]e|dl)( no| number| num)?$/.test(l)) return 'Licence Number';
+  // One canonical key, so "Annual Revenue" on a form and a "Revenue (INR)" CSV column are compared.
+  if (/\b(revenue|turnover)\b/.test(l) && /\d/.test(value)) return 'Revenue';
   if (AMOUNT_KEY.test(l) && /\d/.test(value)) return /^(amount|total|total amount)$/.test(l) ? 'Amount' : titleCase(l);
   if (/\bdate\b/.test(l) && parseDate(value)) return titleCase(l);
   return null;
@@ -175,7 +177,7 @@ function mockMap(documentName: string, text: string): MapOutput {
 // REDUCE: compare the per-document results
 // ---------------------------------------------------------------------------
 
-const FIELD_ORDER = ['Name', 'Date of Birth', 'Address', 'Licence Number', 'Issue Date', 'Expiry Date', 'Amount'];
+const FIELD_ORDER = ['Name', 'Date of Birth', 'Address', 'Licence Number', 'Issue Date', 'Expiry Date', 'Amount', 'Revenue'];
 /** Unlabelled dates are too ambiguous (which date?) to report as conflicting or missing. */
 const NOT_COMPARED = new Set(['Date']);
 
@@ -185,8 +187,8 @@ function discrepancySeverity(field: string): ModelFinding['severity'] {
   return 'low';
 }
 
-const missingSeverity = (field: string): ModelFinding['severity'] =>
-  ['Name', 'Date of Birth', 'Address', 'Licence Number'].includes(field) ? 'medium' : 'low';
+const IDENTITY_FIELDS = ['Name', 'Date of Birth', 'Address', 'Licence Number'];
+const missingSeverity = (field: string): ModelFinding['severity'] => (IDENTITY_FIELDS.includes(field) ? 'medium' : 'low');
 
 const quote = (names: string[]) => names.map((n) => `"${n}"`).join(', ');
 
@@ -224,8 +226,9 @@ function mockReduce(instruction: string, docs: PerDocumentResult[]): ReduceOutpu
       });
     }
 
+    // Report a gap for identity fields, or for any field that at least two documents agree is worth stating.
     const absent = docs.filter((doc) => !primary(doc, field));
-    if (absent.length > 0 && present.length > 0) {
+    if (absent.length > 0 && present.length > 0 && (IDENTITY_FIELDS.includes(field) || present.length >= 2)) {
       missingInformation.push({
         title: `${field} missing from ${absent.length === 1 ? `"${absent[0].documentName}"` : `${absent.length} documents`}`,
         detail: `${quote(absent.map((d) => d.documentName))} ${absent.length === 1 ? 'does' : 'do'} not state ${field}, although ${quote(present.map(({ doc }) => doc.documentName))} ${present.length === 1 ? 'does' : 'do'}. It may be needed to verify the documents against each other.`,

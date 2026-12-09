@@ -46,7 +46,8 @@ export const errorHandler =
   (err, _req, res, _next) => {
     const appErr = toAppError(err, maxFileMb);
     // Log unexpected errors with their stack on the server only, never in the response.
-    if (appErr.status >= 500) console.error(err);
+    // AppErrors are expected failures that were already logged where they happened.
+    if (appErr.status >= 500 && !(err instanceof AppError)) console.error(err);
     const body: ApiError = { error: { code: appErr.code, message: appErr.message } };
     res.status(appErr.status).json(body);
   };

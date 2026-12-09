@@ -1,0 +1,2 @@
+# Test fixtures: keep bytes exactly as committed (no CRLF conversion).
+sample-docs/** -text
